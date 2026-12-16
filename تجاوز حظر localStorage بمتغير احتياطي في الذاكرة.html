@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مهندس مودات ماين كرافت بيدروك — Bedrock Studio</title>
+
+  <!-- إعدادات PWA وتطبيق الويب -->
+  <meta name="theme-color" content="#191919" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bedrock Studio" />
+
+  <!-- الخطوط العربية والبرمجية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- مكتبة JSZip لضغط وفك ضغط حزم .mcaddon و .mcpack و .zip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+
+  <!-- Tailwind CSS للتنسيق المتجاوب والنظيف -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            claudeBg: '#191919',
+            claudeSurface: '#262624',
+            claudeSurfaceHover: '#2f2f2c',
+            claudeBorder: '#363633',
+            claudeCoral: '#D97757',
+            claudeCoralHover: '#c46445',
+            claudeText: '#ECECEC',
+            claudeMuted: '#9E9E98'
+          },
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background-color: #191919;
+      color: #ECECEC;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* شريط تمرير رفيع وأنيق مطابق للوضع الداكن */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #363633;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4b4b46;
+    }
+
+    /* حركة ناعمة لصندوق التفكير القابل للطي */
+    .thinking-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      opacity: 0;
+    }
+    .thinking-box.open .thinking-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .thinking-inner {
+      overflow: hidden;
+    }
+
+    /* تأثيرات بطاقة المود والنبض الهادئ */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+    .dot-pulse {
+      animation: subtlePulse 1.3s infinite ease-in-out;
+    }
+    .dot-pulse:nth-child(2) { animation-delay: 0.2s; }
+    .dot-pulse:nth-child(3) { animation-delay: 0.4s; }
+
+    /* تحسين مظهر الأكواد */
+    pre code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+
+    /* معاينة أيقونات البيكسل آرت 16x16 بدون تمويه */
+    .pixel-preview {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+  </style>
+</head>
+<body class="bg-claudeBg text-claudeText antialiased selection:bg-claudeCoral/30 selection:text-white">
+
+  <!-- حاوية التطبيق الرئيسية -->
+  <div id="app" class="h-full w-full flex flex-col relative overflow-hidden">
+
+    <!-- ===================================================================== -->
+    <!-- 1. شاشة الربط الأولى (تظهر مرة واحدة فقط عند أول زيارة)           -->
+    <!-- ===================================================================== -->
+    <section id="setupScreen" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-claudeBg">
+      <div class="w-full max-w-md bg-claudeSurface border border-claudeBorder rounded-3xl p-6 sm:p-8 shadow-2xl">
+        <!-- شعار برتقالي مرجاني -->
+        <div class="flex flex-col items-center text-center mb-7">
+          <div class="w-12 h-12 rounded-2xl bg-claudeCoral/15 border border-claudeCoral/30 flex items-center justify-center mb-4">
+            <!-- أيقونة شعاع/نجمة كلود البرتقالية -->
+            <svg class="w-7 h-7 text-claudeCoral" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L13.9 8.6L20.5 7.2L15.8 12L20.5 16.8L13.9 15.4L12 22L10.1 15.4L3.5 16.8L8.2 12L3.5 7.2L10.1 8.6L12 2Z" />
+            </svg>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-claudeText tracking-tight">مهندس إضافات ماين كرافت</h1>
+          <p class="text-xs sm:text-sm text-claudeMuted mt-1.5 leading-relaxed">
+            إعداد سريع لمرة واحدة لربط Gemini API والبدء ببناء وتعديل مودات Bedrock مباشرة.
+          </p>
+        </div>
+
+        <form id="setupForm" class="space-y-4">
+          <div>
+            <label for="apiKeyInput" class="block text-xs font-semibold text-claudeText mb-1.5">
+              مفتاح Gemini API Key
+            </label>
+            <input
+              id="apiKeyInput"
+              type="password"
+              required
+              autocomplete="off"
+              placeholder="AIzaSy..."
+              class="w-full bg-claudeBg border border-claudeBorder focus:border-claudeCoral focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-claudeText placeholder:text-claudeMuted/50 transition-colors"
+            />
+          </div>
+
+          <div>
+            <label for="modelNameInput" class="block text-xs font-semibold text-claudeText mb-1.5">
+              اسم النموذج (Model Name)
+            </label>
+            <input
+              id="modelNameInput"
+              type="text"
+              required
+              value="gemini-3.5-flash-lite"
+              placeholder="gemini-3.5-flash-lite"
+              dir="ltr"
+              class="w-full bg-claudeBg border border-claudeBorder focus:border-claudeCoral focus:outline-none rounded-xl px-3.5 py-2.5 text-sm font-mono text-left text-claudeText placeholder:text-claudeMuted/50 transition-colors"
+            />
+          </div>
+
+          <div id="setupError" class="hidden text-xs text-red-400 bg-red-950/40 border border-red-800/50 rounded-xl px-3 py-2"></div>
+
+          <button
+            type="submit"
+            class="w-full mt-2 bg-claudeCoral hover:bg-claudeCoralHover active:scale-[0.99] text-white font-semibold text-sm py-3 rounded-xl transition-all cursor-pointer shadow-lg shadow-claudeCoral/15"
+          >
+            دخول للشات
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. شاشة الشات الرئيسية النظيفة (Minimalist Claude Dark Mode)       -->
+    <!-- ===================================================================== -->
+    <main id="chatScreen" class="hidden flex-1 flex flex-col h-full w-full relative">
+
+      <!-- أزرار زاوية علوية صغيرة وبسيطة جداً: محادثة جديدة + الإعدادات -->
+      <header class="w-full flex items-center justify-between px-3 sm:px-5 pt-3 pb-1 shrink-0 z-10">
+        <div class="flex items-center gap-2">
+          <button
+            id="newChatBtn"
+            type="button"
+            title="محادثة جديدة"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-claudeMuted hover:text-claudeText hover:bg-claudeSurface border border-transparent hover:border-claudeBorder transition-all cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>محادثة جديدة</span>
+          </button>
+
+          <!-- شارة صغيرة للمود النشط حالياً إن وجد -->
+          <span id="activeAddonBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-claudeSurface border border-claudeBorder text-claudeMuted max-w-[170px] sm:max-w-xs truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-claudeCoral shrink-0"></span>
+            <span id="activeAddonLabel" class="truncate"></span>
+          </span>
+        </div>
+
+        <button
+          id="settingsBtn"
+          type="button"
+          title="خيارات ونموذج Gemini"
+          aria-haspopup="true"
+          aria-expanded="false"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-claudeMuted hover:text-claudeText hover:bg-claudeSurface border border-transparent hover:border-claudeBorder transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="12" cy="19" r="1.8" />
+          </svg>
+          <span>الإعدادات</span>
+        </button>
+      </header>
+
+      <!-- قائمة منسدلة سريعة من زر الثلاث نقاط لفتح نافذة تعديل النموذج والمفتاح -->
+      <div
+        id="quickMenuDropdown"
+        class="hidden fixed top-12 left-3 sm:left-5 z-30 w-64 bg-claudeSurface border border-claudeBorder rounded-2xl p-1.5 shadow-2xl text-right"
+      >
+        <button
+          id="openModelSettingsItem"
+          type="button"
+          class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-claudeText hover:bg-claudeSurfaceHover transition-colors cursor-pointer"
+        >
+          <span>تغيير اسم النموذج أو المفتاح</span>
+          <span id="quickMenuModelBadge" class="font-mono text-[10px] text-claudeCoral truncate max-w-[95px]" dir="ltr">gemini-3.5-flash-lite</span>
+        </button>
+      </div>
+
+      <!-- نافذة تعديل الإعدادات البسيطة (تُفتح فقط عند الضغط على الإعدادات) -->
+      <div id="settingsModal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-claudeSurface border border-claudeBorder rounded-2xl p-5 sm:p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-claudeText">إعدادات الاتصال والنموذج</h2>
+            <button id="closeSettingsBtn" type="button" class="text-claudeMuted hover:text-claudeText p-1 rounded-lg cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <label for="modalApiKey" class="block text-xs font-semibold text-claudeText mb-1">Gemini API Key</label>
+              <input
+                id="modalApiKey"
+                type="password"
+                dir="ltr"
+                class="w-full bg-claudeBg border border-claudeBorder focus:border-claudeCoral focus:outline-none rounded-xl px-3 py-2 text-xs font-mono text-left text-claudeText"
+              />
+            </div>
+            <div>
+              <label for="modalModelName" class="block text-xs font-semibold text-claudeText mb-1">اسم النموذج (Model Name)</label>
+              <input
+                id="modalModelName"
+                type="text"
+                list="geminiModelSuggestions"
+                dir="ltr"
+                placeholder="gemini-3.5-flash-lite"
+                class="w-full bg-claudeBg border border-claudeBorder focus:border-claudeCoral focus:outline-none rounded-xl px-3 py-2 text-xs font-mono text-left text-claudeText"
+              />
+              <datalist id="geminiModelSuggestions">
+                <option value="gemini-3.5-flash-lite"></option>
+                <option value="gemini-3.5-flash"></option>
+                <option value="gemini-3.5-pro"></option>
+              </datalist>
+              <p class="text-[11px] text-claudeMuted mt-1">يمكنك كتابة أي اسم نموذج يدوياً وحفظه في المتصفح دون تعديل الكود.</p>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button
+                id="cancelSettingsBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs text-claudeMuted hover:text-claudeText hover:bg-claudeSurfaceHover transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                id="saveSettingsBtn"
+                type="button"
+                class="px-4 py-2 rounded-xl text-xs font-semibold bg-claudeCoral hover:bg-claudeCoralHover text-white transition-colors cursor-pointer"
+              >
+                حفظ التغييرات
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- مساحة المحادثة القابلة للتمرير -->
+      <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 sm:px-6 pt-2 pb-6">
+        <div id="messagesInner" class="max-w-3xl mx-auto w-full min-h-full flex flex-col">
+
+          <!-- الحالة الترحيبية الهادئة في المنتصف عند بدء محادثة جديدة -->
+          <div id="welcomeState" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4 select-none">
+            <div class="w-11 h-11 rounded-2xl bg-claudeCoral/15 border border-claudeCoral/25 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6 text-claudeCoral" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L13.9 8.6L20.5 7.2L15.8 12L20.5 16.8L13.9 15.4L12 22L10.1 15.4L3.5 16.8L8.2 12L3.5 7.2L10.1 8.6L12 2Z" />
+              </svg>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-semibold text-claudeText mb-2">ماذا نصنع في ماين كرافت بيدروك اليوم؟</h2>
+            <p class="text-xs sm:text-sm text-claudeMuted max-w-md leading-relaxed">
+              صف فكرة مود أو أداة أو آلة جديدة، أو أرفق صوراً وملفات <span class="font-mono text-claudeText/80">.mcaddon</span> / <span class="font-mono text-claudeText/80">.zip</span> لتحليلها وتطويرها وتصديرها جاهزة للتشغيل.
+            </p>
+          </div>
+
+          <!-- قائمة الرسائل الفعلية -->
+          <div id="chatList" class="space-y-6 pb-4"></div>
+
+        </div>
+      </div>
+
+      <!-- شريط الإدخال العائم الواحد في الأسفل -->
+      <div class="w-full px-3 sm:px-6 pb-3 sm:pb-5 pt-1 shrink-0 bg-gradient-to-t from-claudeBg via-claudeBg/95 to-transparent">
+        <div class="max-w-3xl mx-auto w-full">
+
+          <!-- شريط معاينة الملفات والصور المختارة قبل الإرسال -->
+          <div id="attachmentsPreview" class="hidden flex-wrap gap-2 mb-2 px-1"></div>
+
+          <!-- الصندوق العائم (#262624) -->
+          <div class="bg-claudeSurface border border-claudeBorder focus-within:border-claudeMuted/60 rounded-3xl p-2 sm:p-2.5 shadow-xl transition-colors">
+            <div class="flex items-end gap-1.5 sm:gap-2">
+
+              <!-- زر (+) الشامل لرفع الصور والملفات من أي تطبيق -->
+              <input
+                id="fileInput"
+                type="file"
+                multiple
+                class="hidden"
+              />
+              <button
+                id="attachBtn"
+                type="button"
+                title="إرفاق صور أو ملفات مود"
+                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-claudeMuted hover:text-claudeText hover:bg-claudeSurfaceHover shrink-0 transition-colors cursor-pointer"
+              >
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                </svg>
+              </button>
+
+              <!-- حقل الكتابة التلقائي التمدد -->
+              <textarea
+                id="promptInput"
+                rows="1"
+                placeholder="اكتب فكرة المود أو التعديل المطلوب..."
+                class="flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-sm sm:text-[15px] text-claudeText placeholder:text-claudeMuted/60 max-h-44 leading-relaxed"
+              ></textarea>
+
+              <!-- زر الإرسال -->
+              <button
+                id="sendBtn"
+                type="button"
+                title="إرسال"
+                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-claudeCoral hover:bg-claudeCoralHover disabled:opacity-35 disabled:pointer-events-none text-white flex items-center justify-center shrink-0 transition-all cursor-pointer"
+              >
+                <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- الجزء البرمجي الكامل: التخزين، فك الضغط JSZip، رسم 16x16، Gemini API، والتصدير -->
+  <!-- ======================================================================= -->
+  <script>
+    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+    /**
+     * مفاتيح التخزين المحلي
+     */
+    const STORAGE_KEYS = {
+      API_KEY: 'mc_bedrock_studio_api_key',
+      MODEL_NAME: 'mc_bedrock_studio_model_name'
+    };
+
+    /**
+     * مخزن احتياطي في الذاكرة عند حظر localStorage أو فشل الوصول إليه (مثل بعض أوضاع التصفح أو التطبيقات المضمّنة)
+     */
+    const memoryStorageFallback = Object.create(null);
+
+    function readStorageSafe(key) {
+      try {
+        if (window && window.localStorage) {
+          const val = window.localStorage.getItem(key);
+          if (val !== null) return val;
+        }
+      } catch (err) {
+        // تجاهل خطأ الوصول إلى localStorage والاعتماد على الذاكرة
+      }
+      return Object.prototype.hasOwnProperty.call(memoryStorageFallback, key)
+        ? memoryStorageFallback[key]
+        : null;
+    }
+
+    function writeStorageSafe(key, value) {
+      const strVal = String(value ?? '');
+      memoryStorageFallback[key] = strVal;
+      try {
+        if (window && window.localStorage) {
+          window.localStorage.setItem(key, strVal);
+          return true;
+        }
+      } catch (err) {
+        // تم الحفظ بنجاح في متغير الذاكرة الاحتياطي حتى لو كان localStorage محظوراً
+      }
+      return false;
+    }
+
+    /**
+     * حالة التطبيق في الذاكرة
+     */
+    const state = {
+      apiKey: '',
+      modelName: DEFAULT_GEMINI_MODEL,
+      isSending: false,
+      pendingFiles: [], // { id, name, size, type, isImage, base64, arrayBuffer, isArchiveOrCode }
+      conversationHistory: [], // مصفوفة رسائل Gemini API للذاكرة المستمرة
+      activeAddon: {
+        name: 'Bedrock_Custom_Addon',
+        textFiles: {},
+        binaryFiles: {},
+        imageAndAssetNames: [],
+        fileManifest: []
+      },
+      generatedBundles: {}
+    };
+
+    /**
+     * مراجع عناصر الواجهة
+     */
+    const dom = {
+      setupScreen: document.getElementById('setupScreen'),
+      setupForm: document.getElementById('setupForm'),
+      apiKeyInput: document.getElementById('apiKeyInput'),
+      modelNameInput: document.getElementById('modelNameInput'),
+      setupError: document.getElementById('setupError'),
+
+      chatScreen: document.getElementById('chatScreen'),
+      newChatBtn: document.getElementById('newChatBtn'),
+      settingsBtn: document.getElementById('settingsBtn'),
+      quickMenuDropdown: document.getElementById('quickMenuDropdown'),
+      openModelSettingsItem: document.getElementById('openModelSettingsItem'),
+      quickMenuModelBadge: document.getElementById('quickMenuModelBadge'),
+      settingsModal: document.getElementById('settingsModal'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      cancelSettingsBtn: document.getElementById('cancelSettingsBtn'),
+      saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+      modalApiKey: document.getElementById('modalApiKey'),
+      modalModelName: document.getElementById('modalModelName'),
+
+      messagesContainer: document.getElementById('messagesContainer'),
+      messagesInner: document.getElementById('messagesInner'),
+      welcomeState: document.getElementById('welcomeState'),
+      chatList: document.getElementById('chatList'),
+
+      activeAddonBadge: document.getElementById('activeAddonBadge'),
+      activeAddonLabel: document.getElementById('activeAddonLabel'),
+
+      attachmentsPreview: document.getElementById('attachmentsPreview'),
+      fileInput: document.getElementById('fileInput'),
+      attachBtn: document.getElementById('attachBtn'),
+      promptInput: document.getElementById('promptInput'),
+      sendBtn: document.getElementById('sendBtn')
+    };
+
+    /**
+     * تهيئة بيان PWA ديناميكي داخل الصفحة لتعزيز قابلية التثبيت عند استضافتها على نطاق يدعم PWA
+     */
+    function injectDynamicManifest() {
+      try {
+        const iconCanvas = document.createElement('canvas');
+        iconCanvas.width = 192;
+        iconCanvas.height = 192;
+        const ctx = iconCanvas.getContext('2d');
+        ctx.fillStyle = '#191919';
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillStyle = '#D97757';
+        ctx.beginPath();
+        ctx.arc(96, 96, 62, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 54px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('MC', 96, 100);
+
+        const iconUrl = iconCanvas.toDataURL('image/png');
+
+        const appleLink = document.createElement('link');
+        appleLink.rel = 'apple-touch-icon';
+        appleLink.href = iconUrl;
+        document.head.appendChild(appleLink);
+
+        const manifestObj = {
+          name: 'مهندس مودات ماين كرافت بيدروك',
+          short_name: 'Bedrock Studio',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#191919',
+          theme_color: '#191919',
+          icons: [
+            {
+              src: iconUrl,
+              sizes: '192x192',
+              type: 'image/png'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestUrl;
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        // تجاهل آمن في البيئات المقيّدة
+      }
+    }
+
+    /**
+     * حماية النصوص من حقن HTML
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * تنسيق النصوص ومقاطع الأكواد داخل رد المساعد بأمان
+     */
+    function formatRichText(rawText) {
+      const text = String(rawText ?? '');
+      const codeBlocks = [];
+
+      const withPlaceholders = text.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        const safeLang = escapeHtml(lang || 'code');
+        const safeCode = escapeHtml(code.replace(/\n$/, ''));
+        codeBlocks.push(
+          `<div class="my-2.5 rounded-xl bg-[#141413] border border-claudeBorder overflow-hidden">` +
+          `<div class="px-3 py-1.5 text-[11px] font-mono text-claudeMuted bg-claudeSurface/70 border-b border-claudeBorder/70 text-left" dir="ltr">${safeLang}</div>` +
+          `<pre class="p-3 overflow-x-auto text-left" dir="ltr"><code>${safeCode}</code></pre>` +
+          `</div>`
+        );
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      let formatted = escapeHtml(withPlaceholders)
+        .replace(/`([^`\n]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-claudeSurface border border-claudeBorder/70 font-mono text-xs text-claudeCoral" dir="ltr">$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>')
+        .replace(/\n/g, '<br />');
+
+      formatted = formatted.replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)] || '');
+      return formatted;
+    }
+
+    /**
+     * ضبط ارتفاع حقل الكتابة تلقائياً حسب المحتوى
+     */
+    function autoResizeTextarea() {
+      const ta = dom.promptInput;
+      if (!ta) return;
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(ta.scrollHeight, 176) + 'px';
+    }
+
+    /**
+     * تمرير مساحة المحادثة إلى أحدث رسالة
+     */
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        if (dom.messagesContainer) {
+          dom.messagesContainer.scrollTop = dom.messagesContainer.scrollHeight;
+        }
+      });
+    }
+
+    /**
+     * التحقق من حالة الدخول الأول وعرض الشاشة المناسبة
+     */
+    function initAuthFlow() {
+      const savedKey = readStorageSafe(STORAGE_KEYS.API_KEY);
+      const savedModel = readStorageSafe(STORAGE_KEYS.MODEL_NAME);
+
+      const normalizedModel = (savedModel && savedModel.trim() && savedModel.trim() !== 'gemini-2.5-flash')
+        ? savedModel.trim()
+        : DEFAULT_GEMINI_MODEL;
+
+      if (savedKey && savedKey.trim().length > 0) {
+        state.apiKey = savedKey.trim();
+        state.modelName = normalizedModel;
+        writeStorageSafe(STORAGE_KEYS.MODEL_NAME, state.modelName);
+        showChatScreen();
+      } else {
+        dom.modelNameInput.value = normalizedModel;
+        dom.setupScreen.classList.remove('hidden');
+        dom.chatScreen.classList.add('hidden');
+      }
+      syncModelIndicators();
+    }
+
+    /**
+     * مزامنة مؤشر النموذج المعروض في القائمة السريعة
+     */
+    function syncModelIndicators() {
+      if (dom.quickMenuModelBadge) {
+        dom.quickMenuModelBadge.textContent = state.modelName || DEFAULT_GEMINI_MODEL;
+      }
+    }
+
+    /**
+     * الانتقال المباشر إلى واجهة الشات
+     */
+    function showChatScreen() {
+      dom.setupScreen.classList.add('hidden');
+      dom.chatScreen.classList.remove('hidden');
+      updateActiveAddonBadge();
+      dom.promptInput.focus();
+    }
+
+    /**
+     * تحديث شارة اسم المود النشط في الأعلى
+     */
+    function updateActiveAddonBadge() {
+      const fileCount = Object.keys(state.activeAddon.textFiles).length + Object.keys(state.activeAddon.binaryFiles).length;
+      if (fileCount > 0) {
+        dom.activeAddonBadge.classList.remove('hidden');
+        dom.activeAddonBadge.classList.add('inline-flex');
+        dom.activeAddonLabel.textContent = `${state.activeAddon.name} (${fileCount} ملف)`;
+      } else {
+        dom.activeAddonBadge.classList.add('hidden');
+        dom.activeAddonBadge.classList.remove('inline-flex');
+      }
+    }
+
+    /**
+     * معالجة نموذج الدخول الأول
+     */
+    dom.setupForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const keyVal = dom.apiKeyInput.value.trim();
+      const modelVal = dom.modelNameInput.value.trim() || DEFAULT_GEMINI_MODEL;
+
+      if (!keyVal) {
+        dom.setupError.textContent = 'يرجى إدخال مفتاح Gemini API Key للمتابعة.';
+        dom.setupError.classList.remove('hidden');
+        return;
+      }
+
+      writeStorageSafe(STORAGE_KEYS.API_KEY, keyVal);
+      writeStorageSafe(STORAGE_KEYS.MODEL_NAME, modelVal);
+      state.apiKey = keyVal;
+      state.modelName = modelVal;
+      syncModelIndicators();
+      dom.setupError.classList.add('hidden');
+      showChatScreen();
+    });
+
+    /**
+     * فتح وإغلاق قائمة الثلاث نقاط ونافذة تعديل النموذج والمفتاح
+     */
+    function hideQuickMenu() {
+      dom.quickMenuDropdown.classList.add('hidden');
+      dom.settingsBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function openSettingsModalFromMenu() {
+      hideQuickMenu();
+      dom.modalApiKey.value = state.apiKey;
+      dom.modalModelName.value = state.modelName || DEFAULT_GEMINI_MODEL;
+      dom.settingsModal.classList.remove('hidden');
+      setTimeout(() => dom.modalModelName.focus(), 40);
+    }
+
+    dom.settingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = dom.quickMenuDropdown.classList.contains('hidden');
+      if (isHidden) {
+        syncModelIndicators();
+        dom.quickMenuDropdown.classList.remove('hidden');
+        dom.settingsBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        hideQuickMenu();
+      }
+    });
+
+    dom.openModelSettingsItem.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openSettingsModalFromMenu();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!dom.quickMenuDropdown.classList.contains('hidden') &&
+          !dom.quickMenuDropdown.contains(e.target) &&
+          !dom.settingsBtn.contains(e.target)) {
+        hideQuickMenu();
+      }
+    });
+
+    function closeSettingsModal() {
+      dom.settingsModal.classList.add('hidden');
+    }
+
+    dom.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+    dom.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+
+    dom.saveSettingsBtn.addEventListener('click', () => {
+      const newKey = dom.modalApiKey.value.trim();
+      const newModel = dom.modalModelName.value.trim() || DEFAULT_GEMINI_MODEL;
+      if (!newKey) return;
+
+      state.apiKey = newKey;
+      state.modelName = newModel;
+      writeStorageSafe(STORAGE_KEYS.API_KEY, newKey);
+      writeStorageSafe(STORAGE_KEYS.MODEL_NAME, newModel);
+      syncModelIndicators();
+      closeSettingsModal();
+    });
+
+    /**
+     * بدء محادثة جديدة وتصفير سياق المود النشط
+     */
+    dom.newChatBtn.addEventListener('click', () => {
+      if (state.isSending) return;
+      hideQuickMenu();
+      state.conversationHistory = [];
+      state.pendingFiles = [];
+      state.generatedBundles = {};
+      state.activeAddon = {
+        name: 'Bedrock_Custom_Addon',
+        textFiles: {},
+        binaryFiles: {},
+        imageAndAssetNames: [],
+        fileManifest: []
+      };
+      dom.chatList.innerHTML = '';
+      dom.welcomeState.classList.remove('hidden');
+      renderAttachmentsPreview();
+      updateActiveAddonBadge();
+      dom.promptInput.value = '';
+      autoResizeTextarea();
+    });
+
+    /**
+     * زر (+) الشامل لفتح نافذة اختيار الملفات والصور بدون قيود صارمة
+     */
+    dom.attachBtn.addEventListener('click', () => {
+      dom.fileInput.value = '';
+      dom.fileInput.click();
+    });
+
+    /**
+     * قراءة الملفات والصور المختارة من أي تطبيق
+     */
+    dom.fileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      for (const file of files) {
+        try {
+          const item = await processSelectedFile(file);
+          state.pendingFiles.push(item);
+        } catch (err) {
+          console.error('خطأ أثناء قراءة الملف:', file.name, err);
+        }
+      }
+      renderAttachmentsPreview();
+    });
+
+    /**
+     * معالجة ملف واحد وتحويله إلى الشكل المناسب
+     */
+    async function processSelectedFile(file) {
+      const lowerName = (file.name || '').toLowerCase();
+      const isImage =
+        (file.type && file.type.startsWith('image/')) ||
+        /\.(png|jpg|jpeg|webp|gif)$/.test(lowerName);
+
+      const arrayBuffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+
+      let base64 = '';
+      if (isImage) {
+        let binaryStr = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binaryStr += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        base64 = btoa(binaryStr);
+      }
+
+      const isArchiveOrAddon = /\.(mcaddon|mcpack|mcworld|zip)$/.test(lowerName);
+      const isTextCode = /\.(json|js|ts|mcfunction|lang|txt|html|css|md|material|hlsl|glsl)$/.test(lowerName);
+
+      return {
+        id: 'att_' + Math.random().toString(36).slice(2, 10),
+        name: file.name,
+        size: file.size,
+        type: file.type || (isImage ? 'image/png' : 'application/octet-stream'),
+        isImage,
+        isArchiveOrAddon,
+        isTextCode,
+        base64,
+        arrayBuffer,
+        bytes
+      };
+    }
+
+    /**
+     * عرض شرائح المعاينة المصغرة فوق مربع الإدخال قبل الإرسال
+     */
+    function renderAttachmentsPreview() {
+      if (!state.pendingFiles.length) {
+        dom.attachmentsPreview.innerHTML = '';
+        dom.attachmentsPreview.classList.add('hidden');
+        dom.attachmentsPreview.classList.remove('flex');
+        return;
+      }
+
+      dom.attachmentsPreview.classList.remove('hidden');
+      dom.attachmentsPreview.classList.add('flex');
+
+      dom.attachmentsPreview.innerHTML = state.pendingFiles
+        .map((f) => {
+          if (f.isImage && f.base64) {
+            const mime = f.type && f.type.startsWith('image/') ? f.type : 'image/png';
+            return `
+              <div class="relative group flex items-center gap-2 bg-claudeSurface border border-claudeBorder rounded-xl p-1.5 pr-2 shadow-sm">
+                <img src="data:${mime};base64,${f.base64}" alt="${escapeHtml(f.name)}" class="w-9 h-9 rounded-lg object-cover border border-claudeBorder/60" />
+                <span class="text-xs text-claudeText max-w-[110px] truncate">${escapeHtml(f.name)}</span>
+                <button
+                  type="button"
+                  onclick="removePendingFile('${f.id}')"
+                  title="إزالة"
+                  class="w-5 h-5 rounded-full bg-claudeBg/90 hover:bg-red-500/80 text-claudeMuted hover:text-white flex items-center justify-center text-xs cursor-pointer transition-colors"
+                >×</button>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="relative flex items-center gap-2 bg-claudeSurface border border-claudeBorder rounded-xl px-2.5 py-2 shadow-sm">
+              <svg class="w-4 h-4 text-claudeCoral shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span class="text-xs font-mono text-claudeText max-w-[140px] truncate" dir="ltr">${escapeHtml(f.name)}</span>
+              <button
+                type="button"
+                onclick="removePendingFile('${f.id}')"
+                title="إزالة"
+                class="w-5 h-5 rounded-full bg-claudeBg hover:bg-red-500/80 text-claudeMuted hover:text-white flex items-center justify-center text-xs cursor-pointer transition-colors"
+              >×</button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * إزالة مرفق قبل الإرسال
+     */
+    window.removePendingFile = function (id) {
+      state.pendingFiles = state.pendingFiles.filter((f) => f.id !== id);
+      renderAttachmentsPreview();
+    };
+
+    /**
+     * فك ضغط ملفات المودات (.mcaddon, .mcpack, .zip) عبر JSZip وفهرستها وحفظ الأصول الثنائية
+     */
+    async function ingestArchiveOrCodeFiles(filesList) {
+      const extractedSummaries = [];
+
+      for (const item of filesList) {
+        if (item.isArchiveOrAddon) {
+          if (typeof JSZip === 'undefined') {
+            extractedSummaries.push(`[تنبيه: مكتبة JSZip غير متاحة حالياً لفك ${item.name}]`);
+            continue;
+          }
+
+          try {
+            const zip = await JSZip.loadAsync(item.arrayBuffer);
+            const cleanBaseName = item.name.replace(/\.(mcaddon|mcpack|mcworld|zip)$/i, '');
+            state.activeAddon.name = cleanBaseName || state.activeAddon.name;
+
+            const entries = Object.keys(zip.files);
+            const codeFilePaths = [];
+            const imageFileNames = [];
+            const otherBinaryNames = [];
+
+            for (const entryPath of entries) {
+              const entry = zip.files[entryPath];
+              if (entry.dir) continue;
+
+              if (!state.activeAddon.fileManifest.includes(entryPath)) {
+                state.activeAddon.fileManifest.push(entryPath);
+              }
+
+              const lowerPath = entryPath.toLowerCase();
+              const isCodeOrText = /\.(json|js|ts|mcfunction|lang|txt|html|css)$/.test(lowerPath);
+              const isImageFile = /\.(png|jpg|jpeg|webp|tga)$/.test(lowerPath);
+
+              if (isCodeOrText) {
+                const contentStr = await entry.async('string');
+                state.activeAddon.textFiles[entryPath] = contentStr;
+                codeFilePaths.push(entryPath);
+              } else {
+                const binData = await entry.async('uint8array');
+                state.activeAddon.binaryFiles[entryPath] = binData;
+
+                if (isImageFile) {
+                  imageFileNames.push(entryPath);
+                  if (!state.activeAddon.imageAndAssetNames.includes(entryPath)) {
+                    state.activeAddon.imageAndAssetNames.push(entryPath);
+                  }
+                } else {
+                  otherBinaryNames.push(entryPath);
+                }
+              }
+            }
+
+            extractedSummaries.push({
+              archiveName: item.name,
+              totalFiles: state.activeAddon.fileManifest.length,
+              codeFilesCount: codeFilePaths.length,
+              imageFilesNamesOnly: imageFileNames,
+              otherBinaryFilesCount: otherBinaryNames.length,
+              codeContents: buildCompactTextDump(state.activeAddon.textFiles)
+            });
+          } catch (err) {
+            extractedSummaries.push({
+              archiveName: item.name,
+              error: 'تعذر فك ضغط الأرشيف: ' + err.message
+            });
+          }
+        } else if (item.isTextCode) {
+          const decoder = new TextDecoder('utf-8', { fatal: false });
+          const textVal = decoder.decode(item.bytes);
+          const virtualPath = `imported/${item.name}`;
+          state.activeAddon.textFiles[virtualPath] = textVal;
+          if (!state.activeAddon.fileManifest.includes(virtualPath)) {
+            state.activeAddon.fileManifest.push(virtualPath);
+          }
+          extractedSummaries.push({
+            fileName: item.name,
+            path: virtualPath,
+            content: textVal.slice(0, 8000)
+          });
+        }
+      }
+
+      updateActiveAddonBadge();
+      return extractedSummaries;
+    }
+
+    /**
+     * تجميع مقتطف مضغوط من الملفات البرمجية والنصية فقط لتجنب تجاوز حدود الإرسال في المودات الضخمة
+     */
+    function buildCompactTextDump(textFilesObj) {
+      const result = {};
+      const keys = Object.keys(textFilesObj).filter((p) =>
+        /\.(json|js|ts|mcfunction|lang|txt|html|css)$/i.test(p)
+      );
+      let budgetChars = 18000;
+
+      const sortedKeys = keys.sort((a, b) => {
+        const score = (p) => {
+          if (p.endsWith('manifest.json')) return 0;
+          if (p.includes('scripts/') || p.endsWith('.js')) return 1;
+          if (p.includes('entities/') || p.includes('items/') || p.includes('blocks/')) return 2;
+          if (p.includes('recipes/')) return 3;
+          return 4;
+        };
+        return score(a) - score(b);
+      });
+
+      for (const k of sortedKeys) {
+        if (budgetChars <= 0) break;
+        const raw = textFilesObj[k] || '';
+        const sliceLen = Math.min(raw.length, budgetChars, 3500);
+        result[k] = raw.slice(0, sliceLen) + (raw.length > sliceLen ? '\n... [مقتطع للحفاظ على الحد المجاني]' : '');
+        budgetChars -= sliceLen;
+      }
+
+      return result;
+    }
+
+    /**
+     * رسم أيقونة بيكسل آرت 16x16 برمجياً عبر Canvas وإرجاع Base64 PNG حقيقي
+     */
+    function generateProceduralPixelIconBase64(iconSpec = {}) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 16;
+      canvas.height = 16;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 16, 16);
+
+      const primary = iconSpec.primaryColor || '#D97757';
+      const secondary = iconSpec.secondaryColor || '#8C432B';
+      const accent = iconSpec.accentColor || '#FFD166';
+      const pattern = (iconSpec.pattern || 'gem').toLowerCase();
+
+      const px = (x, y, color) => {
+        if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      };
+
+      const rect = (x, y, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+      };
+
+      if (pattern.includes('sword') || pattern.includes('tool') || pattern.includes('pick')) {
+        const outline = '#1B1A19';
+        for (let i = 0; i < 8; i++) {
+          const x = 7 + i;
+          const y = 8 - i;
+          px(x - 1, y, outline);
+          px(x + 1, y, outline);
+          px(x, y - 1, outline);
+          px(x, y + 1, outline);
+        }
+        for (let i = 0; i < 8; i++) {
+          const x = 7 + i;
+          const y = 8 - i;
+          px(x, y, i > 4 ? accent : primary);
+          if (i > 0 && i < 7) px(x, y - 1, secondary);
+        }
+        rect(4, 9, 4, 2, secondary);
+        px(3, 11, outline);
+        px(4, 12, secondary);
+        px(3, 12, secondary);
+        px(2, 13, accent);
+      } else if (pattern.includes('block') || pattern.includes('machine') || pattern.includes('core')) {
+        rect(2, 3, 12, 11, '#1A1A19');
+        rect(3, 4, 10, 9, primary);
+        rect(3, 4, 10, 3, accent);
+        rect(3, 10, 10, 3, secondary);
+        rect(6, 6, 4, 4, '#FFF8E7');
+        px(7, 7, accent);
+        px(8, 8, accent);
+      } else {
+        const outline = '#1A1A19';
+        const diamond = [
+          '......XXXX......',
+          '....XXPPPPXX....',
+          '...XPPAAAAAPX...',
+          '..XPPAAAAAAAPX..',
+          '.XPPAAWWWWAAAPX.',
+          '.XPPAWWWWWWAPPS.',
+          '.XPPSSSSSSSSSSX.',
+          '..XPPSSSSSSSSX..',
+          '...XPPSSSSSSX...',
+          '....XPPSSSSX....',
+          '.....XPPSSX.....',
+          '......XPSSX.....',
+          '.......XX.......'
+        ];
+        const startY = 2;
+        for (let r = 0; r < diamond.length; r++) {
+          const row = diamond[r];
+          for (let c = 0; c < row.length; c++) {
+            const ch = row[c];
+            if (ch === 'X') px(c, startY + r, outline);
+            else if (ch === 'P') px(c, startY + r, primary);
+            else if (ch === 'A') px(c, startY + r, accent);
+            else if (ch === 'W') px(c, startY + r, '#FFFFFF');
+            else if (ch === 'S') px(c, startY + r, secondary);
+          }
+        }
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      return dataUrl.split(',')[1] || '';
+    }
+
+    /**
+     * التحقق من صحة JSON وتصحيحه تلقائياً
+     */
+    function safeParseJson(str) {
+      try {
+        return JSON.parse(str);
+      } catch (e) {
+        const cleaned = str.replace(/,\s*([}\]])/g, '$1').trim();
+        return JSON.parse(cleaned);
+      }
+    }
+
+    /**
+     * استخراج الكائن المنظم من رد النموذج
+     */
+    function parseModelStructuredResponse(rawResponseText) {
+      let cleaned = (rawResponseText || '').trim();
+
+      const fencedMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fencedMatch && fencedMatch[1]) {
+        cleaned = fencedMatch[1].trim();
+      }
+
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        const jsonSlice = cleaned.slice(firstBrace, lastBrace + 1);
+        try {
+          const parsed = safeParseJson(jsonSlice);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              thinking: parsed.thinking || 'تحليل المتطلبات وهيكلة حزم ماين كرافت بيدروك...',
+              reply: parsed.reply || 'تم تجهيز المود بنجاح.',
+              addonName: sanitizeAddonName(parsed.addonName || state.activeAddon.name),
+              files: Array.isArray(parsed.files) ? parsed.files : [],
+              pixelIcons: Array.isArray(parsed.pixelIcons) ? parsed.pixelIcons : []
+            };
+          }
+        } catch (err) {
+          console.warn('تعذر تحليل JSON المباشر:', err);
+        }
+      }
+
+      return {
+        thinking: 'تحليل الفكرة وصياغة الحل التقني لماين كرافت بيدروك.',
+        reply: rawResponseText,
+        addonName: state.activeAddon.name,
+        files: [],
+        pixelIcons: []
+      };
+    }
+
+    /**
+     * تنظيف اسم المود ليكون صالحاً لاسم ملف .mcaddon
+     */
+    function sanitizeAddonName(name) {
+      const cleaned = String(name || 'Bedrock_Addon')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/\s+/g, '_')
+        .trim();
+      return cleaned || 'Bedrock_Addon';
+    }
+
+    /**
+     * بناء تعليمات النظام الهندسية
+     */
+    function buildSystemPrompt() {
+      const existingManifest = Object.keys(state.activeAddon.textFiles).concat(Object.keys(state.activeAddon.binaryFiles));
+      return `أنت كبير مهندسي البرمجيات ومصمم واجهات المستخدم (UI/UX) ومطور عالمي لمودات وإضافات Minecraft Bedrock Edition (Behavior Packs, Resource Packs, manifest.json بأرقام UUID صحيحة, @minecraft/server Scripting API, وصفات التصنيع recipes, مراجع المجسمات .geo.json, وأيقونات بيكسل آرت 16x16).
+
+المهام الأساسية:
+1. فكّر بعمق وابتكر ميكانيكيات ممتعة وذكية تتجاوز الطلب المباشر وتتكامل مع عالم ماين كرافت بيدروك.
+2. عند إنشاء مود جديد أو تعديل مود مرفوع، احرص على:
+   - وجود ملفات manifest.json صحيحة للـ Behavior Pack و/أو Resource Pack مع UUIDs فريدة وغير متكررة وإصدارات صالحة.
+   - استخدام واجهة @minecraft/server الحديثة بدقة وبأسلوب خالٍ من الأخطاء.
+   - عدم ترك أي أيقونة أو بلوك أو عنصر بدون مسار texture في Resource Pack؛ وأضف إدخالاً في pixelIcons لكل أيقونة جديدة حتى يتم توليد صورة PNG بدقة 16x16 تلقائياً على المتصفح.
+   - عند تعديل مود مرفوع سابقاً، حافظ على المسارات والبنية الحالية للمود مع تصحيح أي أخطاء JSON أو UUIDs أو سكربتات وتطبيق التعديلات المطلوبة.
+   - اسم المود النشط حالياً: "${state.activeAddon.name}"
+   - عدد الملفات المحفوظة حالياً في المود النشط: ${existingManifest.length}
+
+يجب أن يكون ردك بصيغة JSON صالحة تماماً بهذه البنية دون أي نص خارج الكائن JSON:
+{
+  "thinking": "شرح مفصل لخطوات التفكير، هندسة الميكانيكيات، تصميم الوصفات والسكربتات، وكيفية تفادي الأخطاء",
+  "reply": "شرح عربي واضح وجذاب للمستخدم يشرح ما تم بناؤه أو تعديله وكيف يعمل داخل اللعبة",
+  "addonName": "اسم_المود_بالانجليزية_بدون_مسافات",
+  "files": [
+    {
+      "path": "BP/manifest.json",
+      "content": "محتوى الملف النصي الكامل أو base64 إذا كان isBase64: true",
+      "isBase64": false
+    }
+  ],
+  "pixelIcons": [
+    {
+      "texturePath": "RP/textures/items/custom_item.png",
+      "theme": "أداة سحرية متوهجة",
+      "primaryColor": "#D97757",
+      "secondaryColor": "#7A3822",
+      "accentColor": "#FFD166",
+      "pattern": "sword"
+    }
+  ]
+}
+ملاحظة حول pattern في pixelIcons: استخدم إحدى القيم ("sword", "block", "gem") لاختيار شكل البيكسل آرت 16x16 المناسب.`;
+    }
+
+    /**
+     * إضافة فقاعة رسالة المستخدم إلى الواجهة
+     */
+    function appendUserMessage(text, attachments) {
+      dom.welcomeState.classList.add('hidden');
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex flex-col items-start';
+
+      let attHtml = '';
+      if (attachments && attachments.length > 0) {
+        attHtml = `<div class="flex flex-wrap gap-2 mb-2">` +
+          attachments.map((f) => {
+            if (f.isImage && f.base64) {
+              const mime = f.type && f.type.startsWith('image/') ? f.type : 'image/png';
+              return `<img src="data:${mime};base64,${f.base64}" alt="${escapeHtml(f.name)}" class="w-16 h-16 rounded-xl object-cover border border-claudeBorder" />`;
+            }
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-claudeSurface border border-claudeBorder text-xs font-mono text-claudeMuted" dir="ltr">${escapeHtml(f.name)}</span>`;
+          }).join('') +
+          `</div>`;
+      }
+
+      wrapper.innerHTML = `
+        <div class="max-w-[88%] sm:max-w-[78%] bg-claudeSurface border border-claudeBorder/80 rounded-2xl px-4 py-3 text-sm sm:text-[15px] text-claudeText leading-relaxed shadow-sm">
+          ${attHtml}
+          ${text ? `<div>${escapeHtml(text).replace(/\n/g, '<br />')}</div>` : ''}
+        </div>
+      `;
+
+      dom.chatList.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    /**
+     * إنشاء عنصر رد المساعد مؤقتاً أثناء التفكير وتوليد المحتوى
+     */
+    function createLoadingAssistantBubble() {
+      dom.welcomeState.classList.add('hidden');
+
+      const id = 'msg_' + Math.random().toString(36).slice(2, 10);
+      const wrapper = document.createElement('div');
+      wrapper.id = id;
+      wrapper.className = 'flex items-start gap-3';
+
+      wrapper.innerHTML = `
+        <div class="w-7 h-7 rounded-xl bg-claudeCoral/15 border border-claudeCoral/25 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-4 h-4 text-claudeCoral" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L13.9 8.6L20.5 7.2L15.8 12L20.5 16.8L13.9 15.4L12 22L10.1 15.4L3.5 16.8L8.2 12L3.5 7.2L10.1 8.6L12 2Z" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0 space-y-2.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-claudeSurface border border-claudeBorder text-xs text-claudeMuted">
+            <span>&lt; Thinking &amp; designing mechanics...</span>
+            <span class="inline-flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-claudeCoral dot-pulse"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-claudeCoral dot-pulse"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-claudeCoral dot-pulse"></span>
+            </span>
+          </div>
+        </div>
+      `;
+
+      dom.chatList.appendChild(wrapper);
+      scrollToBottom();
+      return wrapper;
+    }
+
+    /**
+     * تحويل رد النموذج المهيكل إلى حزمة ملفات مكتملة + أيقونات 16x16 + بطاقة تحميل .mcaddon
+     */
+    function finalizeAssistantBubble(bubbleEl, structured, isError = false) {
+      const addonName = sanitizeAddonName(structured.addonName || state.activeAddon.name);
+      state.activeAddon.name = addonName;
+
+      const bundleFiles = {};
+
+      for (const [p, contentStr] of Object.entries(state.activeAddon.textFiles)) {
+        bundleFiles[p] = { content: contentStr, isBase64: false };
+      }
+      for (const [p, uint8Arr] of Object.entries(state.activeAddon.binaryFiles)) {
+        let binStr = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < uint8Arr.length; i += chunk) {
+          binStr += String.fromCharCode.apply(null, uint8Arr.subarray(i, i + chunk));
+        }
+        bundleFiles[p] = { content: btoa(binStr), isBase64: true };
+      }
+
+      if (Array.isArray(structured.files)) {
+        for (const f of structured.files) {
+          if (!f || !f.path) continue;
+          const cleanPath = String(f.path).replace(/^\/+/, '');
+          const isB64 = Boolean(f.isBase64);
+          const contentVal = typeof f.content === 'string' ? f.content : JSON.stringify(f.content, null, 2);
+
+          bundleFiles[cleanPath] = { content: contentVal, isBase64: isB64 };
+
+          if (isB64) {
+            try {
+              const rawBin = atob(contentVal);
+              const arr = new Uint8Array(rawBin.length);
+              for (let i = 0; i < rawBin.length; i++) arr[i] = rawBin.charCodeAt(i);
+              state.activeAddon.binaryFiles[cleanPath] = arr;
+            } catch (e) {
+              console.warn('خطأ في فك Base64 للملف:', cleanPath);
+            }
+          } else {
+            state.activeAddon.textFiles[cleanPath] = contentVal;
+          }
+
+          if (!state.activeAddon.fileManifest.includes(cleanPath)) {
+            state.activeAddon.fileManifest.push(cleanPath);
+          }
+        }
+      }
+
+      const iconPreviews = [];
+      if (Array.isArray(structured.pixelIcons)) {
+        for (const iconSpec of structured.pixelIcons) {
+          if (!iconSpec || !iconSpec.texturePath) continue;
+          const texPath = String(iconSpec.texturePath).replace(/^\/+/, '');
+          const pngBase64 = generateProceduralPixelIconBase64(iconSpec);
+          if (pngBase64) {
+            bundleFiles[texPath] = { content: pngBase64, isBase64: true };
+
+            const rawBin = atob(pngBase64);
+            const arr = new Uint8Array(rawBin.length);
+            for (let i = 0; i < rawBin.length; i++) arr[i] = rawBin.charCodeAt(i);
+            state.activeAddon.binaryFiles[texPath] = arr;
+
+            iconPreviews.push({
+              path: texPath,
+              base64: pngBase64,
+              theme: iconSpec.theme || texPath.split('/').pop()
+            });
+          }
+        }
+      }
+
+      const hasDownloadableFiles = Object.keys(bundleFiles).length > 0 && !isError;
+      const bundleId = 'bundle_' + Math.random().toString(36).slice(2, 10);
+
+      if (hasDownloadableFiles) {
+        state.generatedBundles[bundleId] = {
+          addonName,
+          files: bundleFiles
+        };
+      }
+
+      updateActiveAddonBadge();
+
+      const thinkingId = 'th_' + Math.random().toString(36).slice(2, 9);
+      const thinkingHtml = structured.thinking ? `
+        <div id="${thinkingId}" class="thinking-box rounded-xl bg-claudeSurface/70 border border-claudeBorder/80 overflow-hidden">
+          <button
+            type="button"
+            onclick="toggleThinking('${thinkingId}')"
+            class="w-full flex items-center justify-between px-3 py-2 text-xs text-claudeMuted hover:text-claudeText transition-colors cursor-pointer"
+          >
+            <span class="font-mono text-[11px] sm:text-xs text-claudeCoral/90">&lt; Thinking &amp; designing mechanics...</span>
+            <svg class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="thinking-content">
+            <div class="thinking-inner px-3.5 pb-3 pt-1 text-xs text-claudeMuted leading-relaxed border-t border-claudeBorder/50">
+              ${escapeHtml(structured.thinking).replace(/\n/g, '<br />')}
+            </div>
+          </div>
+        </div>
+      ` : '';
+
+      const iconsStripHtml = iconPreviews.length > 0 ? `
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          ${iconPreviews.map((ic) => `
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-claudeSurface border border-claudeBorder text-xs text-claudeMuted">
+              <img src="data:image/png;base64,${ic.base64}" alt="${escapeHtml(ic.theme)}" class="w-6 h-6 pixel-preview rounded" />
+              <span class="truncate max-w-[140px]">${escapeHtml(ic.theme)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const fileCardHtml = hasDownloadableFiles ? `
+        <div class="mt-3">
+          <button
+            type="button"
+            onclick="downloadMcaddonBundle('${bundleId}', this)"
+            class="w-full sm:w-auto min-w-[260px] max-w-md flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-claudeSurface hover:bg-claudeSurfaceHover border border-claudeBorder hover:border-claudeCoral/60 transition-all text-right cursor-pointer group shadow-md"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-claudeCoral/15 border border-claudeCoral/30 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-claudeCoral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-claudeText truncate" dir="ltr">${escapeHtml(addonName)}.mcaddon</div>
+                <div class="text-[11px] text-claudeMuted mt-0.5">${Object.keys(bundleFiles).length} ملفات جاهزة • اضغط للتنزيل</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-0.5 rounded-md bg-claudeCoral/20 text-claudeCoral font-mono text-[10px] font-semibold">MCADDON</span>
+              <svg class="w-4 h-4 text-claudeMuted group-hover:text-claudeText transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+            </div>
+          </button>
+        </div>
+      ` : '';
+
+      bubbleEl.innerHTML = `
+        <div class="w-7 h-7 rounded-xl bg-claudeCoral/15 border border-claudeCoral/25 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-4 h-4 text-claudeCoral" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L13.9 8.6L20.5 7.2L15.8 12L20.5 16.8L13.9 15.4L12 22L10.1 15.4L3.5 16.8L8.2 12L3.5 7.2L10.1 8.6L12 2Z" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0 space-y-2.5">
+          ${thinkingHtml}
+          <div class="${isError ? 'text-red-400 bg-red-950/30 border border-red-800/40 rounded-2xl p-3.5' : 'text-claudeText'} text-sm sm:text-[15px] leading-relaxed">
+            ${formatRichText(structured.reply)}
+          </div>
+          ${iconsStripHtml}
+          ${fileCardHtml}
+        </div>
+      `;
+
+      scrollToBottom();
+    }
+
+    /**
+     * فتح/إغلاق صندوق التفكير
+     */
+    window.toggleThinking = function (id) {
+      const box = document.getElementById(id);
+      if (!box) return;
+      box.classList.toggle('open');
+      const svg = box.querySelector('button svg');
+      if (svg) {
+        svg.style.transform = box.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+    };
+
+    /**
+     * تجميع وتنزيل ملف .mcaddon الحقيقي مباشرة إلى مجلد التنزيلات في الجهاز
+     */
+    window.downloadMcaddonBundle = async function (bundleId, btnEl) {
+      const bundle = state.generatedBundles[bundleId];
+      if (!bundle) return;
+
+      if (typeof JSZip === 'undefined') {
+        showInlineMessage(btnEl, 'مكتبة JSZip غير محمّلة حالياً، تحقق من الاتصال بالإنترنت.', true);
+        return;
+      }
+
+      const originalHtml = btnEl.innerHTML;
+      btnEl.disabled = true;
+
+      try {
+        const zip = new JSZip();
+        for (const [filePath, fileObj] of Object.entries(bundle.files)) {
+          if (fileObj.isBase64) {
+            zip.file(filePath, fileObj.content, { base64: true });
+          } else {
+            zip.file(filePath, fileObj.content);
+          }
+        }
+
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 }
+        });
+
+        const fileName = `${sanitizeAddonName(bundle.addonName)}.mcaddon`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        showInlineMessage(btnEl, `تم تجهيز وتنزيل ${fileName}`, false);
+      } catch (err) {
+        console.error('خطأ في إنشاء ملف .mcaddon:', err);
+        showInlineMessage(btnEl, 'حدث خطأ أثناء ضغط ملف المود.', true);
+      } finally {
+        btnEl.disabled = false;
+        btnEl.innerHTML = originalHtml;
+      }
+    };
+
+    /**
+     * رسالة إشعار صغيرة داخل الشات دون استخدام alert()
+     */
+    function showInlineMessage(anchorEl, msg, isError) {
+      const note = document.createElement('div');
+      note.className = `mt-1.5 text-xs ${isError ? 'text-red-400' : 'text-emerald-400'}`;
+      note.textContent = msg;
+      anchorEl.parentElement.appendChild(note);
+      setTimeout(() => note.remove(), 3500);
+    }
+
+    /**
+     * استدعاء Gemini REST API مع دعم الصور والمرفقات والذاكرة المستمرة
+     */
+    async function callGeminiApi(userPromptText, attachments, archiveSummaries) {
+      const parts = [];
+
+      for (const att of attachments) {
+        if (att.isImage && att.base64) {
+          const mime = att.type && att.type.startsWith('image/') ? att.type : 'image/png';
+          parts.push({
+            inlineData: {
+              mimeType: mime,
+              data: att.base64
+            }
+          });
+        }
+      }
+
+      let composedText = userPromptText || 'قم بتحليل المرفقات وبناء/تطوير المود المطلوب بأعلى جودة.';
+
+      if (archiveSummaries && archiveSummaries.length > 0) {
+        composedText += `\n\n--- بيانات المودات والملفات البرمجية وأسماء الصور المستخرجة عبر JSZip ---\n` +
+          JSON.stringify(archiveSummaries, null, 2);
+      } else if (Object.keys(state.activeAddon.textFiles).length > 0 || state.activeAddon.imageAndAssetNames.length > 0) {
+        composedText += `\n\n--- حالة المود النشط حالياً (${state.activeAddon.name}) ---\n` +
+          JSON.stringify({
+            totalFilesCount: state.activeAddon.fileManifest.length,
+            imageFilesNamesOnly: state.activeAddon.imageAndAssetNames.slice(0, 150),
+            codeContents: buildCompactTextDump(state.activeAddon.textFiles)
+          }, null, 2);
+      }
+
+      parts.push({ text: composedText });
+
+      const userTurn = {
+        role: 'user',
+        parts
+      };
+
+      const contentsPayload = [...state.conversationHistory, userTurn];
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.modelName)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: buildSystemPrompt() }]
+          },
+          contents: contentsPayload,
+          generationConfig: {
+            temperature: 0.7,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const apiErrMsg = data?.error?.message || `فشل الاتصال بـ Gemini API (رمز ${response.status})`;
+        throw new Error(apiErrMsg);
+      }
+
+      const candidateText = data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('')
+        .trim();
+
+      if (!candidateText) {
+        throw new Error('لم يُرجع النموذج محتوى نصياً صالحاً.');
+      }
+
+      state.conversationHistory.push(userTurn);
+      state.conversationHistory.push({
+        role: 'model',
+        parts: [{ text: candidateText }]
+      });
+
+      return candidateText;
+    }
+
+    /**
+     * تنفيذ دورة الإرسال الكاملة
+     */
+    async function handleSendMessage() {
+      if (state.isSending) return;
+
+      const textVal = dom.promptInput.value.trim();
+      const filesSnapshot = [...state.pendingFiles];
+
+      if (!textVal && filesSnapshot.length === 0) return;
+
+      state.isSending = true;
+      dom.sendBtn.disabled = true;
+
+      dom.promptInput.value = '';
+      autoResizeTextarea();
+      state.pendingFiles = [];
+      renderAttachmentsPreview();
+
+      appendUserMessage(textVal, filesSnapshot);
+      const loadingBubble = createLoadingAssistantBubble();
+
+      try {
+        const archiveSummaries = await ingestArchiveOrCodeFiles(filesSnapshot);
+        const rawResponse = await callGeminiApi(textVal, filesSnapshot, archiveSummaries);
+        const structured = parseModelStructuredResponse(rawResponse);
+        finalizeAssistantBubble(loadingBubble, structured, false);
+      } catch (err) {
+        console.error('خطأ أثناء معالجة الطلب:', err);
+        finalizeAssistantBubble(loadingBubble, {
+          thinking: 'تعذر إكمال التوليد بسبب خطأ في الاتصال أو إعدادات النموذج.',
+          reply: `حدث خطأ: ${err.message || 'تعذر الوصول إلى الخدمة'}. يمكنك مراجعة المفتاح أو اسم النموذج من زر الإعدادات بالأعلى.`,
+          addonName: state.activeAddon.name,
+          files: [],
+          pixelIcons: []
+        }, true);
+      } finally {
+        state.isSending = false;
+        dom.sendBtn.disabled = false;
+        dom.promptInput.focus();
+      }
+    }
+
+    /**
+     * أحداث لوحة المفاتيح وزر الإرسال
+     */
+    dom.promptInput.addEventListener('input', autoResizeTextarea);
+
+    dom.promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSendMessage();
+      }
+    });
+
+    dom.sendBtn.addEventListener('click', handleSendMessage);
+
+    /**
+     * تهيئة التطبيق عند التحميل
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      injectDynamicManifest();
+      initAuthFlow();
+    });
+  </script>
+</body>
+</html>
